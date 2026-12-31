@@ -2460,3 +2460,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .omie-order-summary-v208{display:grid;gap:8px;border-left:1px solid #e4e7ec;padding-left:16px}.omie-order-summary-v208>div:not(.omie-order-actions-v208){display:flex;flex-direction:column}.omie-order-summary-v208 small{color:#667085;font-size:.7rem}.omie-order-summary-v208 strong{font-size:.82rem;word-break:break-word}.omie-order-error-v208 strong{color:#b42318}.omie-order-actions-v208{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.omie-order-note-v208,.omie-order-error-state-v208{margin-top:12px;padding:10px 12px;border-radius:9px;background:#fffaeb;color:#93370d;font-size:.78rem}.omie-order-error-state-v208{background:#fef3f2;color:#b42318}
 @media(max-width:820px){.omie-provider-row-v208{grid-template-columns:auto 1fr}.omie-provider-row-v208 .btn{grid-column:1/-1;width:100%}.omie-settings-v208{min-width:0}.omie-config-grid-v208,.omie-order-grid-v208{grid-template-columns:1fr}.omie-service-section-v208{grid-column:auto}.omie-order-summary-v208{border-left:0;border-top:1px solid #e4e7ec;padding-left:0;padding-top:12px}.omie-connection-hero-v208{align-items:flex-start;flex-direction:column}.omie-credential-state-v208{text-align:left}.omie-checklist-v208{grid-template-columns:1fr}.omie-webhook-panel-v208{grid-template-columns:1fr}.omie-webhook-panel-v208 small{grid-column:auto}}
 
+
+/* Mobile interaction review — 2026-12-31. Keep browser zoom available. */
+.sidebar-close-v209{display:none}
+body.navigation-open-v209{overflow:hidden}
+.modal-open .sync-badge-v20,.navigation-open-v209 .sync-badge-v20{display:none}
+.modal-head{gap:12px;min-width:0}
+.modal-head h2{min-width:0;overflow-wrap:anywhere}
+.modal-head .close-btn{flex:0 0 44px;min-width:44px;min-height:44px;font-size:26px}
+.table-wrap:focus-visible{outline:3px solid rgba(201,32,47,.35);outline-offset:3px}
+@media screen and (max-width:1180px){
+  .sidebar{height:100dvh;max-height:100dvh;overscroll-behavior-y:contain;padding-top:62px}
+  .sidebar-close-v209{display:grid;place-items:center;position:absolute;top:max(8px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:1px solid #716d75;border-radius:10px;background:#343236;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+  .menu-btn{min-width:44px;min-height:44px}
+  .sidebar .brand{padding-top:4px}
+}
+@media screen and (max-width:760px), screen and (pointer:coarse){
+  .btn,.btn-sm,.row-actions .btn,.menu-btn,.top-icon,.close-btn,.icon-danger,.photo-tile button,.photo-controls .btn,.photo-actions .btn{min-width:44px;min-height:44px}
+  .nav a{min-height:48px}
+  .table-link,.queue-more{display:inline-flex;align-items:center;min-height:44px;padding:8px 4px}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea{font-size:16px}
+  input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:0 0 auto;vertical-align:middle}
+  label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px;display:flex;align-items:center;gap:10px}
+  summary{min-height:44px;padding-block:11px;cursor:pointer}
+  .photo-tile button{right:4px;top:4px}
+  .pdf-toolbar{flex-wrap:wrap;gap:8px;min-width:0}
+  .pdf-toolbar>span{min-width:0;overflow-wrap:anywhere}
+  .table-wrap{scroll-padding:12px;overscroll-behavior-inline:contain}
+}
+@media screen and (max-width:760px){
+  .page{padding-bottom:max(64px,env(safe-area-inset-bottom))}
+  .topbar{padding-top:env(safe-area-inset-top);height:calc(60px + env(safe-area-inset-top))}
+  .sidebar{padding-top:calc(62px + env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .modal-head{padding-top:max(12px,env(safe-area-inset-top))}
+  .modal-foot{display:flex;flex-wrap:wrap;gap:8px}
+  .modal-foot .btn{min-width:0;flex:1 1 140px}
+  .modal-body{scroll-padding-block:20px;scrollbar-gutter:stable}
+  .sync-badge-v20{bottom:max(10px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+  .login-gate-v20{overflow-y:auto;align-items:safe center;min-height:100dvh}
+  .login-card-v20{margin-block:auto}
+  .annotation-canvas{max-height:48dvh}
+}
+@media screen and (max-height:480px) and (max-width:1180px){
+  .modal-head{padding-block:6px}
+  .modal-foot{padding-block:6px;display:flex}
+  .modal-foot .btn{flex:1 1 120px;min-width:0}
+  .modal-head h2{font-size:18px}
+  .login-gate-v20{align-items:start;overflow-y:auto}
+}

@@ -10,7 +10,9 @@
     "check": "node --check app.js && node --check server.js",
     "test": "node tests/smoke-v20.js",
     "test:ui": "node tests/ui-audit-v20.js",
-    "test:all": "npm test && npm run test:ui && npm run test:docs && npm run test:commercial && npm run test:hotfix && npm run test:privacy && npm run test:followup && npm run test:omie",
+    "test:all": "npm test && npm run test:ui && npm run test:docs && npm run test:commercial && npm run test:hotfix && npm run test:privacy && npm run test:followup && npm run test:omie && npm run test:mobile && npm run test:media",
+    "test:mobile": "node tests/mobile-usability-audit.js",
+    "test:media": "node tests/media-upload-race-audit.js",
     "test:docs": "node tests/document-audit-v203.js",
     "test:commercial": "node tests/commercial-audit-v204.js",
     "test:hotfix": "node tests/hotfix-audit-v205.js",
@@ -25,3 +27,4 @@
     "pg": "^8.16.3"
   }
 }
+

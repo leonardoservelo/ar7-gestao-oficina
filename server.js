@@ -78,8 +78,10 @@ async function getDataEpoch(client=pool){
 
 async function purgeUnreferencedMedia(client,state){
   const ids=[...collectMediaIds(state)];
-  if(ids.length){await client.query(`DELETE FROM ar7_media WHERE NOT (id = ANY($1::text[]))`,[ids]);}
-  else{await client.query(`DELETE FROM ar7_media`);}
+  // Upload and state-save are separate requests. A concurrent save must not
+  // collect an upload before the browser has attached its reference to the OS.
+  if(ids.length){await client.query(`DELETE FROM ar7_media WHERE created_at < NOW() - INTERVAL '24 hours' AND NOT (id = ANY($1::text[]))`,[ids]);}
+  else{await client.query(`DELETE FROM ar7_media WHERE created_at < NOW() - INTERVAL '24 hours'`);}
 }
 
 const pool = DATABASE_URL ? new Pool({
@@ -503,3 +505,4 @@ async function shutdown(){
   setTimeout(()=>process.exit(0),1000).unref();
 }
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
+
