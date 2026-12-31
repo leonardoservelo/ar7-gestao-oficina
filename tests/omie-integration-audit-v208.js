@@ -25,7 +25,7 @@ function settings(){return {...DEFAULT_SETTINGS,enabled:true,categoryCode:'1.01.
 
 async function main(){
   check('release V20.2.8 consistente',pkg.version==='20.2.8'&&app.includes("const APP_RELEASE = '20.2.8'")&&server.includes("const APP_RELEASE = '20.2.8'")&&index.includes('app.js?v=20.2.8'));
-  check('suite Omie faz parte do test all',pkg.scripts?.['test:omie']==='node tests/omie-integration-audit-v208.js'&&String(pkg.scripts?.['test:all']).endsWith('npm run test:omie'));
+  check('suite Omie faz parte do test all',pkg.scripts?.['test:omie']==='node tests/omie-integration-audit-v208.js'&&String(pkg.scripts?.['test:all']).split(' && ').includes('npm run test:omie'));
   check('camada Omie modular existe',['config.js','client.js','repository.js','customers.js','services.js','orders.js','billing.js','webhooks.js','sync.js','index.js'].every(f=>fs.existsSync(path.join(root,'services','omie',f))));
   check('credenciais nao estao no frontend',!app.includes('OMIE_APP_KEY')&&!app.includes('OMIE_APP_SECRET')&&!index.includes('OMIE_APP_SECRET'));
   check('env example contem somente placeholders Omie',envExample.includes('OMIE_APP_KEY=')&&envExample.includes('OMIE_APP_SECRET=')&&envExample.includes('OMIE_WEBHOOK_TOKEN=')&&!/OMIE_APP_SECRET=\S+/.test(envExample));
@@ -135,3 +135,4 @@ async function main(){
 }
 
 main().catch(error=>{console.error(error);process.exit(1);});
+
