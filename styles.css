@@ -2479,6 +2479,7 @@ body.navigation-open-v209{overflow:hidden}
   .btn,.btn-sm,.row-actions .btn,.menu-btn,.top-icon,.close-btn,.icon-danger,.photo-tile button,.photo-controls .btn,.photo-actions .btn{min-width:44px;min-height:44px}
   .nav a{min-height:48px}
   .table-link,.queue-more{display:inline-flex;align-items:center;min-height:44px;padding:8px 4px}
+  .table-link[href^="#order/"]{white-space:nowrap;overflow-wrap:normal}
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea{font-size:16px}
   input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:0 0 auto;vertical-align:middle}
   label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:44px;display:flex;align-items:center;gap:10px}
@@ -2497,6 +2498,7 @@ body.navigation-open-v209{overflow:hidden}
   .modal-foot .btn{min-width:0;flex:1 1 140px}
   .modal-body{scroll-padding-block:20px;scrollbar-gutter:stable}
   .sync-badge-v20{bottom:max(10px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+  .sync-badge-v20.online{display:none}
   .login-gate-v20{overflow-y:auto;align-items:safe center;min-height:100dvh}
   .login-card-v20{margin-block:auto}
   .annotation-canvas{max-height:48dvh}
