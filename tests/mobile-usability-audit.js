@@ -41,3 +41,4 @@ test('ordinary Tab between controls keeps native behavior',()=>{assert.equal(key
 test('closing dialog removes inert and restores its connected opener',()=>{let removed=false;context.currentModal={remove(){removed=true;}};context.modalReturnFocusV209=outside;app.attrs.inert='';context.closeModal();assert.equal(removed,true);assert.equal(app.attrs.inert,undefined);assert.equal(outside.focusCount,1);assert.equal(context.currentModal,null);});
 test('replacing a dialog does not focus its old opener',()=>{context.modalReturnFocusV209=outside;context.closeModal(false);assert.equal(outside.focusCount,1);});
 console.log(`\n${passed}/${passed} mobile interaction regressions passed.`);
+require('./workflow-mobile-audit');
