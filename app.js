@@ -83,6 +83,7 @@
   saveDB();
   let currentModal = null;
   let modalReturnFocusV209 = null;
+  let partSubmitBusyV210 = false;
   let newOrderDraft = null;
   let arrowEditorState = null;
 
@@ -511,7 +512,7 @@
     const orderField=orderId
       ? `<input type="hidden" name="orderId" value="${safe(orderId)}">`
       : `<div class="form-group span-2"><label>Ordem de serviço *</label><select class="select" name="orderId" required><option value="">Selecione a OS</option>${activeOrders.map(o=>{const eq=getEquipment(o.equipmentId);return `<option value="${safe(o.id)}">OS ${safe(o.number)} · ${safe(equipmentDescription(eq))}</option>`}).join('')}</select></div>`;
-    openModal('Solicitação técnica de peça',`<form id="add-part-form" class="form-grid">${orderField}<div class="technical-callout span-2"><span>${icon('tools',20)}</span><div><strong>Preenchimento da Oficina</strong>Informe apenas os dados técnicos encontrados na desmontagem. A solicitação seguirá separadamente para Compras.</div></div><div class="form-group"><label>Peça *</label><input class="input" name="name" list="part-name-list" required placeholder="Ex.: Retentor"><datalist id="part-name-list">${[...(db.catalog?.partNames||[]),...COMMON_PARTS].filter((v,i,a)=>a.indexOf(v)===i).map(item=>`<option value="${safe(item)}"></option>`).join('')}</datalist></div><div class="form-group"><label>Aplicação / posição</label><input class="input" name="position" placeholder="Ex.: mancal dianteiro"></div><div class="form-group"><label>Código / referência</label><input class="input" name="code" placeholder="Ex.: 6208-2RS-C3"><small>Código comercial ou referência do fabricante.</small></div><div class="form-group"><label>Medidas</label><input class="input" name="dimensions" placeholder="Ex.: 45 × 62 × 10 mm"><small>Diâmetro, largura, rosca ou dimensão física.</small></div><div class="form-group"><label>Quantidade *</label><input class="input" type="number" min="0.01" step="0.01" name="quantity" value="1" required></div><div class="form-group"><label>Unidade *</label><select class="select" name="unit" required><option>un</option><option>jogo</option><option>m</option><option>kg</option><option>L</option></select></div><div class="form-group span-2"><label>Especificação / observação técnica</label><textarea class="textarea" name="technicalNote" placeholder="Material, tipo de vedação, folga C3, blindagem, sentido, equivalência permitida..."></textarea></div><div class="form-group span-2"><label>Foto da peça ou referência <small>(opcional)</small></label><input class="input" type="file" accept="image/*" name="photo"><small>A foto ajuda a evitar compra de peça errada.</small></div></form>`,`<button class="btn btn-light" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="submit-part">${icon('save')} Registrar necessidade</button>`);
+    openModal('Adicionar peça à OS',`<form id="add-part-form" class="form-grid">${orderField}<div class="technical-callout span-2"><span>${icon('tools',20)}</span><div><strong>Solicitação técnica para Compras</strong>Informe a peça e a quantidade. Se a OS já passou da cotação, ela voltará para cotação e revisão; a peça adicional só será liberada após nova aprovação. Registros e fotos existentes serão preservados.</div></div><div class="form-group"><label>Peça *</label><input class="input" name="name" list="part-name-list" required placeholder="Ex.: Retentor"><datalist id="part-name-list">${[...(db.catalog?.partNames||[]),...COMMON_PARTS].filter((v,i,a)=>a.indexOf(v)===i).map(item=>`<option value="${safe(item)}"></option>`).join('')}</datalist></div><div class="form-group"><label>Aplicação / posição</label><input class="input" name="position" placeholder="Ex.: mancal dianteiro"></div><div class="form-group"><label>Código / referência</label><input class="input" name="code" placeholder="Ex.: 6208-2RS-C3"><small>Código comercial ou referência do fabricante.</small></div><div class="form-group"><label>Medidas</label><input class="input" name="dimensions" placeholder="Ex.: 45 × 62 × 10 mm"><small>Diâmetro, largura, rosca ou dimensão física.</small></div><div class="form-group"><label>Quantidade *</label><input class="input" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" name="quantity" value="1" required><small>Use ponto ou vírgula; mínimo 0,01.</small></div><div class="form-group"><label>Unidade *</label><select class="select" name="unit" required><option>un</option><option>jogo</option><option>m</option><option>kg</option><option>L</option></select></div><div class="form-group span-2"><label>Especificação / observação técnica</label><textarea class="textarea" name="technicalNote" placeholder="Material, tipo de vedação, folga C3, blindagem, sentido, equivalência permitida..."></textarea></div><div class="form-group span-2"><label>Foto da peça ou referência <small>(opcional)</small></label><input class="input" type="file" accept="image/*" name="photo"><small>A foto ajuda a evitar compra de peça errada.</small></div></form>`,`<button class="btn btn-light" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="submit-part">${icon('save')} Salvar peça</button>`);
   }
 
   function purchaseModal(orderId,partId) {
@@ -586,7 +587,28 @@
     db.orders.unshift(order);addActivity(`OS ${order.number} gerada automaticamente para ${client.name} e disponibilizada à Recepção.`);saveDB();newOrderDraft=null;closeModal();location.hash=`#order/${order.id}`;toast(`OS ${order.number} criada para ${equipmentDescription(eq)}.`);
   }
 
-  async function submitPart(){const form=document.getElementById('add-part-form');if(!form.reportValidity())return;const data=Object.fromEntries(new FormData(form));const order=getOrder(data.orderId);if(!order){toast('Selecione uma OS válida.','error');return;}let photo='';const file=form.elements.photo?.files?.[0];if(file){try{photo=(await fileToPhoto(file,'Peça solicitada')).src;}catch(error){toast(error?.message||'Não foi possível processar a foto da peça.','error');return;}}const part={id:id('p'),name:data.name.trim(),code:(data.code||'').trim(),dimensions:(data.dimensions||'').trim(),quantity:data.quantity||'1',unit:data.unit||'un',position:(data.position||'').trim(),technicalNote:(data.technicalNote||'').trim(),photo,status:'Solicitada',requestedBy:'Oficina',purchase:{supplier:'',expectedDate:'',quote:'',price:'',note:'',location:''}};order.parts.push(part);order.noPartsRequired=false;db.catalog=db.catalog||{};db.catalog.partNames=db.catalog.partNames||[];if(!db.catalog.partNames.includes(part.name))db.catalog.partNames.unshift(part.name);addActivity(`${part.name} solicitado tecnicamente para a OS #${order.number} e enviado para Compras.`);saveDB();closeModal();render();toast('Solicitação técnica enviada para Compras.');}
+  async function submitPart(){
+    if(partSubmitBusyV210)return;
+    const form=document.getElementById('add-part-form');
+    if(!form?.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form));
+    if(!getOrder(data.orderId))return toast('Selecione uma OS válida.','error');
+    partSubmitBusyV210=true;
+    const submit=currentModal?.querySelector('[data-action="submit-part"]');
+    if(submit){submit.disabled=true;submit.textContent='Salvando peça...';}
+    try{
+      let photo='';const file=form.elements.photo?.files?.[0];
+      if(file)photo=(await fileToPhoto(file,'Peça solicitada')).src;
+      if(form.isConnected===false)return;
+      const order=getOrder(data.orderId),result=registerTechnicalPartV210(order,data,photo);
+      db.catalog=db.catalog||{};db.catalog.partNames=db.catalog.partNames||[];
+      if(!db.catalog.partNames.includes(result.part.name))db.catalog.partNames.unshift(result.part.name);
+      addActivity(`${result.part.name} solicitada para a OS ${order.number}.${result.reopened?' Retorno à cotação e nova revisão comercial obrigatória.':''}`);
+      saveDB();closeModal();render({resetScroll:result.reopened});
+      toast(result.reopened?'Peça salva. OS retornou para cotação; é necessária nova revisão e aprovação.':'Peça salva na OS e encaminhada para Compras.');
+    }catch(error){toast(error?.message||'Não foi possível salvar a peça.','error');}
+    finally{partSubmitBusyV210=false;if(submit?.isConnected){submit.disabled=false;submit.textContent='Salvar peça';}}
+  }
   function submitPurchase(){const form=document.getElementById('purchase-form');if(!form?.reportValidity())return;const data=Object.fromEntries(new FormData(form));const order=getOrder(data.orderId),part=order?.parts.find(p=>p.id===data.partId);if(!part)return;part.purchase={supplier:(data.supplier||'').trim(),expectedDate:data.expectedDate||'',quote:(data.quote||'').trim(),price:(data.price||'').trim(),note:(data.note||'').trim(),location:(data.location||'').trim()};if(part.status==='Solicitada'&&(part.purchase.supplier||part.purchase.quote))part.status='Em cotação';addActivity(`Compras atualizou ${part.name} da OS #${order.number}.`);saveDB();closeModal();render();toast('Dados da compra atualizados.');}
   function submitMeasurement(){const form=document.getElementById('add-measurement-form');if(!form.reportValidity())return;const data=Object.fromEntries(new FormData(form));const order=getOrder(data.orderId);order.measurements.push({name:data.name,unit:data.unit,before:data.before||'—',after:data.after,limit:data.limit||'—',status:data.status||'Registrado'});addActivity(`${data.name} registrado na OS ${order.number}.`);saveDB();closeModal();render();toast('Medição registrada.');}
   function submitClient(){const form=document.getElementById('new-client-form');if(!form.reportValidity())return;const data=Object.fromEntries(new FormData(form));db.clients.push({id:id('c'),name:data.name,contact:data.contact,email:data.email,active:true});saveDB();closeModal();render();toast('Cliente cadastrado.');}
@@ -617,8 +639,8 @@
   }
   function advancePart(orderId,partId){const order=getOrder(orderId),part=order?.parts.find(p=>p.id===partId);if(!part)return;const idx=PART_STATUSES.indexOf(part.status),next=PART_STATUSES[idx+1];if(!next)return;if(part.status==='Em cotação'&&!partSupplier(part)){toast('Antes de marcar como comprada, informe o fornecedor em “Dados da compra”.','error');return;}part.status=next;if(part.status==='Recebida'&&!partLocation(part))part.purchase.location=`Caixa OS ${order.number}`;addActivity(`${part.name} da OS #${order.number}: ${part.status}.`);saveDB();render();toast(`Peça atualizada para ${part.status}.`);}
   function approveReport(orderId){const order=getOrder(orderId);if(!reportReady(order)){toast('O relatório possui pendências obrigatórias.','error');return;}order.report.approved=true;addActivity(`Relatório da OS #${order.number} aprovado por ${order.supervisor}.`);saveDB();render();toast('Relatório aprovado.');}
-  function sendReport(orderId){const order=getOrder(orderId);if(!reportReady(order)){toast('Envio bloqueado: faltam dados obrigatórios.','error');return;}if(!order.report.approved){toast('Envio bloqueado: o supervisor ainda não aprovou.','error');return;}order.report.sent=true;order.report.sentAt=new Date().toISOString();if(order.stage!=='concluida'){order.handoffs=order.handoffs||[];order.handoffs.push({fromStage:order.stage,toStage:'concluida',fromTeam:stageTeam(order.stage),toTeam:stageTeam('concluida'),at:new Date().toISOString()});order.stage='concluida';order.availableSince=new Date().toISOString();}addActivity(`Relatório da OS ${order.number} enviado para ${order.report.recipient}. Processo concluído.`);saveDB();render();toast('Relatório enviado. OS concluída e disponível ao cliente.');}
-  function scheduleReport(orderId){const value=document.getElementById('schedule-at').value;if(!value){toast('Informe uma data e horário.','error');return;}const order=getOrder(orderId);order.report.scheduledAt=value;saveDB();render();toast('Envio agendado.');}
+  function sendReport(orderId){const order=getOrder(orderId);if(order?.report?.sent){toast('O relatório já está disponível no portal.');return;}if(!reportReady(order)){toast('Envio bloqueado: faltam dados obrigatórios.','error');return;}if(!order.report.approved){toast('Envio bloqueado: o supervisor ainda não aprovou.','error');return;}order.report.sent=true;order.report.sentAt=new Date().toISOString();if(order.stage!=='concluida'){order.handoffs=order.handoffs||[];order.handoffs.push({fromStage:order.stage,toStage:'concluida',fromTeam:stageTeam(order.stage),toTeam:stageTeam('concluida'),at:new Date().toISOString()});order.stage='concluida';order.availableSince=new Date().toISOString();}addActivity(`Relatório da OS ${order.number} disponibilizado no portal do cliente. Processo concluído.`);saveDB();render();toast('OS concluída. Relatório disponível no portal do cliente.');}
+  function scheduleReport(){toast('O agendamento automático de e-mail ainda não está configurado. Disponibilize o relatório no portal ou salve o PDF.','error');}
   async function handlePhotoUpload(input){const order=getOrder(input.dataset.order),group=input.dataset.group,files=[...input.files].slice(0,6);if(!order)return;order.photos[group]=order.photos[group]||[];let added=0;for(const file of files){try{order.photos[group].push(await fileToPhoto(file,group||''));added++;}catch(error){toast(error?.message||`Não foi possível processar ${file.name}.`,'error');}}input.value='';if(added){saveDB();render();toast(`${added} foto(s) adicionada(s) e compactada(s) automaticamente.`);}}
   function fileToDataURL(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}
   function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`ar7-oficina-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);toast('Backup exportado.');}
@@ -3257,7 +3279,7 @@
   document.addEventListener('click',handleClick);
   document.addEventListener('change',handleInput);
   document.addEventListener('input',event=>{if(event.target.id==='order-search'||event.target.id==='order-stage-filter')handleFilter();});
-  window.addEventListener('hashchange',render);
+  window.addEventListener('hashchange',()=>render());
   document.addEventListener('click',event=>{if(event.target.id==='sidebar-overlay'){document.getElementById('sidebar')?.classList.remove('open');event.target.hidden=true;}});
   if('serviceWorker' in navigator) window.addEventListener('load',async()=>{try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(reg=>reg.unregister()));if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}}catch{}});
 
@@ -3642,6 +3664,8 @@
       const send=document.querySelector(`[data-action="send-budget-client-v11"][data-id="${CSS.escape(String(order.id))}"]`);
       setReadinessButtonV202(send,budget.status===BUDGET_STATUS_V11.INTERNAL_APPROVED,{disablePending:true,readyText:'Pronto: enviar ao cliente',pendingText:'Aguardando aprovação interna'});
     }
+    updateBudgetLifecycleButtonsV210(order);
+    refreshMobileStageButtonsV210(order);
   }
   function refreshCurrentOrderReadinessV202(){
     const {route,param}=parseRoute();if(route!=='order'||!param)return;refreshReadinessV202(getOrder(param));
@@ -4547,6 +4571,128 @@
   },true);
   window.addEventListener('resize',()=>{if(window.innerWidth>1180||!document.getElementById('sidebar')?.classList.contains('open'))setMobileMenuV209(false,false);});
   document.addEventListener('focusout',()=>setTimeout(updateVisualViewportV202,0));
+
+  // Mobile workflow: technical requests remain accessible throughout an open OS.
+  function canRequestPartV210(order){return Boolean(order&&order.stage!=='concluida'&&STAGES.some(stage=>stage.id===order.stage));}
+  function registerTechnicalPartV210(order,data,photo=''){
+    if(!canRequestPartV210(order))throw new Error('Não é possível adicionar peças a uma OS concluída ou inexistente.');
+    const name=String(data.name||'').trim(),quantity=parseNumberV11(data.quantity);
+    if(!name)throw new Error('Informe o nome da peça.');
+    if(quantity<.01||!/^[0-9]+([,.][0-9]{1,2})?$/.test(String(data.quantity||'').trim()))throw new Error('Informe uma quantidade válida, a partir de 0,01.');
+    if(!['un','jogo','m','kg','L'].includes(data.unit))throw new Error('Selecione uma unidade válida.');
+    const part={id:id('p'),name,code:String(data.code||'').trim(),dimensions:String(data.dimensions||'').trim(),quantity:String(quantity),unit:data.unit,position:String(data.position||'').trim(),technicalNote:String(data.technicalNote||'').trim(),photo,status:'Solicitada',requestedBy:'Oficina',quotations:[],purchase:{supplier:'',expectedDate:'',quote:'',price:'',note:'',location:''}};
+    const reopened=!['entrada','diagnostico','cotacao'].includes(order.stage);
+    if(reopened){
+      const fromStage=order.stage,at=new Date().toISOString(),budget=ensureBudgetV11(order),approval=ensureApprovalV10(order);
+      order.partChangeHistoryV210=order.partChangeHistoryV210||[];
+      order.partChangeHistoryV210.push({at,fromStage,partId:part.id,proposalCode:budget.proposalCode,approval:cloneV18(approval)});
+      if(budget.sentAt||budget.internalApprovedAt||approval.sentAt||approval.decidedAt)budget.revision+=1;
+      Object.assign(budget,{status:BUDGET_STATUS_V11.DRAFT,internalReviewer:'',internalReviewNote:'',internalApprovedAt:'',sentAt:'',proposalCode:`PROP-${order.number}-R${String(budget.revision).padStart(2,'0')}`});
+      Object.assign(approval,{required:true,status:APPROVAL_STATUS_V10.DRAFT,sentAt:'',decidedAt:'',decidedBy:'',decisionChannel:'',clientComment:'',portalApprovedByClientId:'',portalApprovalId:'',internalAuthorization:false});
+      if(order.report)Object.assign(order.report,{approved:false,sent:false,sentAt:'',scheduledAt:''});
+      order.stage='cotacao';order.availableSince=at;
+      order.handoffs=order.handoffs||[];
+      order.handoffs.push({fromStage,toStage:'cotacao',fromTeam:stageTeam(fromStage),toTeam:stageTeam('cotacao'),at,note:`Peça adicional: ${name}. Nova cotação, revisão e aprovação obrigatórias.`});
+    }
+    order.parts=order.parts||[];order.parts.push(part);order.noPartsRequired=false;
+    const quotation=ensureQuotationV11(order);quotation.status=QUOTATION_STATUS_V11.IN_PROGRESS;quotation.completedAt='';
+    return {part,reopened};
+  }
+
+  function mobileStageActionV210(order){
+    if(!order||order.stage==='concluida')return {action:'',label:'Concluída',ready:false};
+    if(order.stage==='relatorio')return {action:'open-report',label:'Finalizar',ready:true};
+    if(order.stage==='orcamento'){
+      const budget=ensureBudgetV11(order);
+      if(budget.status===BUDGET_STATUS_V11.REVIEW)return {action:'approve-budget-internal-v11',label:'Aprovar',ready:true};
+      if(budget.status===BUDGET_STATUS_V11.INTERNAL_APPROVED)return {action:'send-budget-client-v11',label:'Enviar',ready:true};
+      const ready=budgetReadyForReviewV202(order);
+      return {action:'submit-budget-review-v11',label:ready?'Revisar':'Pendências',ready};
+    }
+    const requirements=stageRequirements(order),ready=requirements.length>0&&requirements.every(item=>item.ok);
+    return {action:'advance-stage',label:ready?'Avançar':'Pendências',ready};
+  }
+  function budgetReviewFingerprintV210(budget){
+    return JSON.stringify(['billingType','technicalScope','partsMarkup','laborPrice','thirdPartyPrice','freightPrice','otherPrice','taxPercent','discountPercent','paymentTerms','warranty','executionDays','validUntil','recipient','commercialNotes'].map(key=>String(budget[key]??'')));
+  }
+  const collectBudgetBeforeV210=collectBudgetV11;
+  collectBudgetV11=function(order){
+    const before=ensureBudgetV11(order),reviewed=[BUDGET_STATUS_V11.REVIEW,BUDGET_STATUS_V11.INTERNAL_APPROVED].includes(before.status),fingerprint=budgetReviewFingerprintV210(before);
+    const budget=collectBudgetBeforeV210(order);
+    if(reviewed&&fingerprint!==budgetReviewFingerprintV210(budget)){
+      Object.assign(budget,{status:BUDGET_STATUS_V11.DRAFT,internalReviewer:'',internalReviewNote:'',internalApprovedAt:''});
+      addActivity(`OS ${order.number}: condições da proposta alteradas; nova revisão interna obrigatória.`);
+    }
+    return budget;
+  };
+  function updateBudgetLifecycleButtonsV210(order){
+    if(order?.stage!=='orcamento')return;
+    const budget=ensureBudgetV11(order),submit=document.querySelector('[data-action="submit-budget-review-v11"]'),approve=document.querySelector('[data-action="approve-budget-internal-v11"]');
+    if(submit&&[BUDGET_STATUS_V11.REVIEW,BUDGET_STATUS_V11.INTERNAL_APPROVED].includes(budget.status)){submit.disabled=true;submit.textContent='Revisão interna enviada';}
+    if(approve&&budget.status===BUDGET_STATUS_V11.INTERNAL_APPROVED){approve.disabled=true;approve.textContent='Aprovado internamente';}
+  }
+  function mobileStageToolbarV210(order){
+    if(!canRequestPartV210(order))return '';
+    const next=mobileStageActionV210(order);
+    return `<div class="mobile-os-actions-v210" role="toolbar" aria-label="Ações da OS ${safe(order.number)}"><button type="button" class="btn btn-light" data-action="save-stage" data-id="${safe(order.id)}">${icon('save',17)} Salvar</button><button type="button" class="btn btn-light" data-action="add-part" data-id="${safe(order.id)}">${icon('plus',17)} Peça</button><button type="button" class="btn ${next.ready?'btn-success':'btn-light'}" data-action="mobile-stage-next-v210" data-id="${safe(order.id)}">${safe(next.label)}</button></div>`;
+  }
+  const orderDetailBeforeV210=orderDetailView;
+  orderDetailView=function(orderId){
+    let html=orderDetailBeforeV210(orderId);const order=getOrder(orderId);
+    if(canRequestPartV210(order))html=html.replace('<div class="head-actions">',`<div class="head-actions"><button type="button" class="btn btn-primary" data-action="add-part" data-id="${safe(order.id)}">${icon('plus',16)} Adicionar peça</button>`).replace('</main>',`${mobileStageToolbarV210(order)}</main>`);
+    return html;
+  };
+  const partsViewBeforeV210=partsView;
+  partsView=function(...args){return partsViewBeforeV210(...args).replace('<table class="table">','<table class="table parts-table parts-cards-v210">');};
+
+  function refreshMobileStageButtonsV210(order){
+    const button=document.querySelector('.mobile-os-actions-v210 [data-action="mobile-stage-next-v210"]');
+    if(!button)return;
+    const next=mobileStageActionV210(order);button.textContent=next.label;button.classList.toggle('btn-success',next.ready);button.classList.toggle('btn-light',!next.ready);
+    button.setAttribute('aria-label',`${next.label}: ${STAGES.find(stage=>stage.id===order.stage)?.label||''}`);
+  }
+  function showStagePendingV210(order){
+    const pending=stageRequirements(order).filter(item=>!item.ok);
+    openModal('Pendências desta etapa',`<div class="stack"><p>Confira os itens abaixo e complete os campos da etapa para continuar.</p><ul class="workflow-pending-list-v210">${pending.map(item=>`<li>${safe(item.label)}</li>`).join('')||'<li>Confira os campos obrigatórios e as condições desta etapa.</li>'}</ul></div>`,`<button type="button" class="btn btn-light" data-action="close-modal">Fechar</button><button type="button" class="btn btn-primary" data-action="go-workspace-v210">Ir ao preenchimento</button>`);
+  }
+  function enhanceWorkflowMobileV210(){
+    document.body.classList.toggle('has-mobile-os-actions-v210',Boolean(document.querySelector('.mobile-os-actions-v210')));
+    document.querySelectorAll('.parts-table').forEach(table=>{
+      const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+      table.querySelectorAll('tbody tr').forEach(row=>[...row.children].forEach((cell,index)=>{
+        cell.setAttribute('data-label',labels[index]||'Ações');
+        if(!cell.childNodes.length||cell.querySelector(':scope > .mobile-cell-content-v210'))return;
+        const content=document.createElement('div');content.className='mobile-cell-content-v210';
+        while(cell.firstChild)content.appendChild(cell.firstChild);
+        cell.appendChild(content);
+      }));
+    });
+    const {route,param}=parseRoute(),order=route==='order'?getOrder(param):null;
+    if(order)refreshMobileStageButtonsV210(order);
+    updateBudgetLifecycleButtonsV210(order);
+    if(route==='reports'){
+      const send=document.querySelector('[data-action="send-report"]'),report=getOrder(param||send?.dataset.id)?.report,schedule=document.querySelector('[data-action="schedule-report"]'),when=document.getElementById('schedule-at');
+      if(send){send.textContent=report?.sent?'Disponível no portal':'Concluir e disponibilizar no portal';if(report?.sent)send.disabled=true;}
+      if(schedule){schedule.disabled=true;schedule.textContent='Agendamento indisponível';schedule.title='O envio automático de e-mail ainda não está configurado.';}
+      if(when)when.disabled=true;
+    }
+  }
+  const renderBeforeV210=render;
+  render=function(options={}){const result=renderBeforeV210(options);enhanceWorkflowMobileV210();return result;};
+  document.addEventListener('click',event=>{
+    const target=event.target.closest?.('[data-action]'),action=target?.dataset.action;
+    if(action==='go-workspace-v210'){
+      event.preventDefault();event.stopImmediatePropagation();closeModal();requestAnimationFrame(()=>document.querySelector('.stage-workspace')?.scrollIntoView({block:'start',behavior:'smooth'}));return;
+    }
+    if(action!=='mobile-stage-next-v210')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const order=getOrder(target.dataset.id);if(!order)return;
+    saveStageData(order,false);refreshReadinessV202(order);
+    const next=mobileStageActionV210(order),original=document.querySelector(`.page [data-action="${next.action}"][data-id="${CSS.escape(String(order.id))}"]`);
+    if(!next.ready||!original||original.disabled){showStagePendingV210(order);return;}
+    original.click();
+  },true);
+  document.addEventListener('input',event=>{if(event.target.matches('input,select,textarea'))setTimeout(()=>{const {route,param}=parseRoute();if(route==='order')refreshMobileStageButtonsV210(getOrder(param));},180);});
 
   render();
   initRemoteSyncV20();
